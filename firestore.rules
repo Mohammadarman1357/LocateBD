@@ -1,0 +1,519 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- GLOBAL HARDENED HELPERS ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             ('email_verified' in request.auth.token) &&
+             request.auth.token.email_verified == true &&
+             ('email' in request.auth.token) &&
+             request.auth.token.email == 'armantshirtdesign@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- ENTITY VALIDATION HELPERS ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 80 &&
+             data.email is string && data.email.size() >= 3 && data.email.size() <= 150 &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 20)) &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             data.preferredLanguage in ['en', 'bn'] &&
+             data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+             (!('biometricEnabled' in data) || data.biometricEnabled is bool) &&
+             (!('notificationsEnabled' in data) || data.notificationsEnabled is bool) &&
+             (!('callScreeningEnabled' in data) || data.callScreeningEnabled is bool) &&
+             data.role in ['USER', 'ADMIN'] &&
+             data.accountStatus in ['ACTIVE', 'SUSPENDED'];
+    }
+
+    function isValidLookupHistory(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.normalizedNumber is string && data.normalizedNumber.size() >= 10 && data.normalizedNumber.size() <= 20 &&
+             data.originalOperator is string && data.originalOperator.size() >= 1 && data.originalOperator.size() <= 60 &&
+             data.riskLevel in ['NO_REPORTS', 'LOW_RISK', 'MODERATE_RISK', 'HIGH_RISK', 'UNDER_REVIEW'] &&
+             (!('callerLabel' in data) || (data.callerLabel is string && data.callerLabel.size() <= 80)) &&
+             data.favorite is bool;
+    }
+
+    function isValidUserNotification(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 300 &&
+             data.category in [
+               'INVITATION_NEW', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED',
+               'SHARING_STARTED', 'SHARING_STOPPED', 'SESSION_EXPIRED',
+               'MODERATION_UPDATE', 'SECURITY_ALERT'
+             ] &&
+             (!('relatedId' in data) || (data.relatedId is string && data.relatedId.size() <= 128)) &&
+             data.read is bool;
+    }
+
+    function isValidCallerReport(data) {
+      return data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.normalizedNumber is string && data.normalizedNumber.size() >= 10 && data.normalizedNumber.size() <= 20 &&
+             data.category in [
+               'BUSINESS', 'CUSTOMER_SUPPORT', 'DELIVERY', 'TELEMARKETING',
+               'SUSPECTED_SCAM', 'FRAUD_ATTEMPT', 'UNKNOWN', 'OTHER'
+             ] &&
+             data.callerLabel is string && data.callerLabel.size() >= 1 && data.callerLabel.size() <= 80 &&
+             data.description is string && data.description.size() >= 3 && data.description.size() <= 500 &&
+             (!('evidenceNote' in data) || (data.evidenceNote is string && data.evidenceNote.size() <= 300)) &&
+             data.moderationStatus in ['PENDING', 'APPROVED', 'REJECTED', 'INACCURATE_FLAGGED'] &&
+             data.upvotes is int && data.upvotes >= 0 &&
+             data.downvotes is int && data.downvotes >= 0;
+    }
+
+    function isValidReportVote(data) {
+      return data.voterId is string && data.voterId.size() >= 1 && data.voterId.size() <= 128 &&
+             data.voteType in ['UP', 'DOWN', 'FLAG_INACCURATE'];
+    }
+
+    function isValidVerifiedBusiness(data) {
+      return data.normalizedNumber is string && data.normalizedNumber.size() >= 10 && data.normalizedNumber.size() <= 20 &&
+             data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 100 &&
+             data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+             (!('publicAddress' in data) || (data.publicAddress is string && data.publicAddress.size() <= 200)) &&
+             (!('division' in data) || (data.division is string && data.division.size() <= 40)) &&
+             data.verified is bool;
+    }
+
+    function isValidLocationInvitation(data) {
+      return data.requesterId is string && data.requesterId.size() >= 1 && data.requesterId.size() <= 128 &&
+             data.requesterName is string && data.requesterName.size() >= 1 && data.requesterName.size() <= 80 &&
+             data.recipientPhone is string && data.recipientPhone.size() >= 10 && data.recipientPhone.size() <= 20 &&
+             (!('recipientId' in data) || (data.recipientId is string && data.recipientId.size() >= 1 && data.recipientId.size() <= 128)) &&
+             data.inviteTokenHash is string && data.inviteTokenHash.size() >= 16 && data.inviteTokenHash.size() <= 128 &&
+             (!('purposeNote' in data) || (data.purposeNote is string && data.purposeNote.size() <= 200)) &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 1440 &&
+             data.status in ['PENDING', 'ACCEPTED', 'REJECTED', 'EXPIRED', 'REVOKED'] &&
+             data.expiresAtMillis is int && data.expiresAtMillis > 0;
+    }
+
+    function isValidLocationSession(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+             data.viewerId is string && data.viewerId.size() >= 1 && data.viewerId.size() <= 128 &&
+             data.viewerName is string && data.viewerName.size() >= 1 && data.viewerName.size() <= 80 &&
+             data.invitationId is string && data.invitationId.size() >= 12 && data.invitationId.size() <= 128 &&
+             data.status in ['ACTIVE', 'STOPPED', 'REVOKED', 'EXPIRED'] &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 1440 &&
+             data.latitude is number && data.latitude >= -90.0 && data.latitude <= 90.0 &&
+             data.longitude is number && data.longitude >= -180.0 && data.longitude <= 180.0 &&
+             data.accuracyMeters is number && data.accuracyMeters >= 0.0 && data.accuracyMeters <= 50000.0 &&
+             data.hasLocationFix is bool &&
+             data.expiresAtMillis is int && data.expiresAtMillis > 0 &&
+             (!('lastLocationAt' in data) || isValidTimestamp(data.lastLocationAt));
+    }
+
+    function isValidAdminAuditLog(data) {
+      return data.adminId is string && data.adminId.size() >= 1 && data.adminId.size() <= 128 &&
+             data.adminEmail is string && data.adminEmail.size() >= 3 && data.adminEmail.size() <= 150 &&
+             data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+             data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 &&
+             data.details is string && data.details.size() >= 1 && data.details.size() <= 400;
+    }
+
+    // --- 1. USERS & USER SUBCOLLECTIONS ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().role == 'USER' &&
+                       incoming().accountStatus == 'ACTIVE' &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'preferredLanguage',
+                         'themeMode', 'role', 'accountStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'phoneNumber', 'photoUrl',
+                         'preferredLanguage', 'themeMode', 'biometricEnabled',
+                         'notificationsEnabled', 'callScreeningEnabled',
+                         'role', 'accountStatus', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         (isOwner(userId) &&
+                          incoming().role == existing().role &&
+                          incoming().accountStatus == existing().accountStatus &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'fullName', 'phoneNumber', 'photoUrl',
+                            'preferredLanguage', 'themeMode', 'biometricEnabled',
+                            'notificationsEnabled', 'callScreeningEnabled', 'updatedAt'
+                          ])) ||
+                         (isAdmin() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'accountStatus', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Lookup History Subcollection (Owner-Isolated)
+      match /lookupHistory/{lookupId} {
+        allow get: if isValidId(lookupId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(lookupId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'normalizedNumber', 'originalOperator',
+                           'riskLevel', 'favorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'normalizedNumber', 'originalOperator',
+                           'riskLevel', 'callerLabel', 'favorite', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidLookupHistory(incoming());
+
+        allow update: if isValidId(lookupId) &&
+                         isOwner(userId) &&
+                         isValidLookupHistory(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'originalOperator', 'riskLevel', 'callerLabel', 'favorite', 'updatedAt'
+                         ]);
+
+        allow delete: if isValidId(lookupId) && isOwner(userId);
+      }
+
+      // Notifications Subcollection (Owner-Isolated)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(notificationId) && isOwner(userId);
+        allow list: if isOwner(userId);
+
+        allow create: if isValidId(notificationId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'body', 'category', 'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'body', 'category', 'relatedId', 'read', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         isValidUserNotification(incoming());
+
+        allow update: if isValidId(notificationId) &&
+                         isOwner(userId) &&
+                         isValidUserNotification(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['read', 'updatedAt']);
+
+        allow delete: if isValidId(notificationId) && isOwner(userId);
+      }
+    }
+
+    // --- 2. COMMUNITY CALLER REPORTS ---
+    match /callerReports/{reportId} {
+      allow get: if isValidId(reportId) && isSignedIn() && (
+        existing().moderationStatus == 'APPROVED' ||
+        existing().authorId == request.auth.uid ||
+        isAdmin()
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.moderationStatus == 'APPROVED' ||
+        resource.data.authorId == request.auth.uid ||
+        isBootstrappedAdmin()
+      );
+
+      allow create: if isValidId(reportId) &&
+                       isSignedIn() &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().moderationStatus == 'APPROVED' &&
+                       incoming().upvotes == 0 &&
+                       incoming().downvotes == 0 &&
+                       incoming().keys().hasAll([
+                         'authorId', 'authorName', 'normalizedNumber', 'category',
+                         'callerLabel', 'description', 'moderationStatus',
+                         'upvotes', 'downvotes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'authorId', 'authorName', 'normalizedNumber', 'category',
+                         'callerLabel', 'description', 'evidenceNote', 'moderationStatus',
+                         'upvotes', 'downvotes', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidCallerReport(incoming());
+
+      allow update: if isValidId(reportId) &&
+                       isSignedIn() &&
+                       isValidCallerReport(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().normalizedNumber == existing().normalizedNumber &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         isAdmin() ||
+                         // Action 1: Community voting / flagging inaccurate on active reports
+                         (existing().moderationStatus in ['APPROVED', 'PENDING'] &&
+                          incoming().moderationStatus in ['APPROVED', 'INACCURATE_FLAGGED'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'upvotes', 'downvotes', 'moderationStatus', 'updatedAt'
+                          ])) ||
+                         // Action 2: Author edits own description/label
+                         (existing().authorId == request.auth.uid &&
+                          existing().moderationStatus != 'REJECTED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'category', 'callerLabel', 'description', 'evidenceNote', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(reportId) && (
+        (isSignedIn() && existing().authorId == request.auth.uid) ||
+        isAdmin()
+      );
+
+      match /votes/{voterId} {
+        allow get: if isValidId(voterId) && isOwner(voterId);
+        allow list: if isOwner(voterId);
+        allow create, update: if isValidId(voterId) &&
+                                 isOwner(voterId) &&
+                                 incoming().voterId == request.auth.uid &&
+                                 incoming().keys().hasAll(['voterId', 'voteType', 'createdAt']) &&
+                                 incoming().keys().hasOnly(['voterId', 'voteType', 'createdAt']) &&
+                                 isValidTimestamp(incoming().createdAt) &&
+                                 isValidReportVote(incoming());
+        allow delete: if isValidId(voterId) && isOwner(voterId);
+      }
+    }
+
+    // --- 3. VERIFIED PUBLIC BUSINESS DIRECTORY ---
+    match /verifiedBusinesses/{businessId} {
+      allow get: if isValidId(businessId) && isSignedIn() && (existing().verified == true || isAdmin());
+      allow list: if isSignedIn() && (resource.data.verified == true || isBootstrappedAdmin());
+
+      allow create: if isValidId(businessId) &&
+                       isAdmin() &&
+                       incoming().keys().hasAll([
+                         'normalizedNumber', 'businessName', 'category', 'verified', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'normalizedNumber', 'businessName', 'category', 'publicAddress',
+                         'division', 'verified', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidVerifiedBusiness(incoming());
+
+      allow update: if isValidId(businessId) &&
+                       isAdmin() &&
+                       isValidVerifiedBusiness(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'normalizedNumber', 'businessName', 'category',
+                         'publicAddress', 'division', 'verified', 'updatedAt'
+                       ]);
+
+      allow delete: if isValidId(businessId) && isAdmin();
+    }
+
+    // --- 4. CONSENT-BASED LOCATION INVITATIONS ---
+    match /locationInvitations/{invitationId} {
+      // Single-doc get allowed for participants OR capability-link holder of a PENDING unguessable >=12-char invitation ID
+      allow get: if isValidId(invitationId) && isSignedIn() && (
+        existing().requesterId == request.auth.uid ||
+        existing().recipientId == request.auth.uid ||
+        (invitationId.size() >= 12 && existing().status == 'PENDING')
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.requesterId == request.auth.uid ||
+        resource.data.recipientId == request.auth.uid
+      );
+
+      allow create: if isValidId(invitationId) &&
+                       invitationId.size() >= 12 &&
+                       isSignedIn() &&
+                       incoming().requesterId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       !('recipientId' in incoming()) &&
+                       incoming().keys().hasAll([
+                         'requesterId', 'requesterName', 'recipientPhone',
+                         'inviteTokenHash', 'durationMinutes', 'status',
+                         'expiresAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'requesterId', 'requesterName', 'recipientPhone',
+                         'inviteTokenHash', 'purposeNote', 'durationMinutes', 'status',
+                         'expiresAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidLocationInvitation(incoming());
+
+      // Terminal state locking: only PENDING invitations can transition
+      allow update: if isValidId(invitationId) &&
+                       isSignedIn() &&
+                       existing().status == 'PENDING' &&
+                       isValidLocationInvitation(incoming()) &&
+                       incoming().requesterId == existing().requesterId &&
+                       incoming().inviteTokenHash == existing().inviteTokenHash &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         // Action 1: Recipient explicitly accepts or rejects pending invitation
+                         (incoming().status in ['ACCEPTED', 'REJECTED'] &&
+                          incoming().recipientId == request.auth.uid &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'recipientId', 'status', 'updatedAt'
+                          ])) ||
+                         // Action 2: Requester cancels/revokes or marks expired before acceptance
+                         (existing().requesterId == request.auth.uid &&
+                          incoming().status in ['REVOKED', 'EXPIRED'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(invitationId) && isSignedIn() && existing().requesterId == request.auth.uid;
+    }
+
+    // --- 5. CONSENT-AUTHORIZED LIVE LOCATION SESSIONS (NO ADMIN ACCESS TO PRIVATE GPS) ---
+    match /locationSessions/{sessionId} {
+      allow get: if isValidId(sessionId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().viewerId == request.auth.uid
+      );
+
+      allow list: if isSignedIn() && (
+        resource.data.ownerId == request.auth.uid ||
+        resource.data.viewerId == request.auth.uid
+      );
+
+      allow create: if isValidId(sessionId) &&
+                       isSignedIn() &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().status == 'ACTIVE' &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'ownerName', 'viewerId', 'viewerName', 'invitationId',
+                         'status', 'durationMinutes', 'latitude', 'longitude',
+                         'accuracyMeters', 'hasLocationFix', 'expiresAtMillis',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'ownerName', 'viewerId', 'viewerName', 'invitationId',
+                         'status', 'durationMinutes', 'latitude', 'longitude',
+                         'accuracyMeters', 'hasLocationFix', 'expiresAtMillis',
+                         'lastLocationAt', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       isValidLocationSession(incoming()) &&
+                       exists(/databases/$(database)/documents/locationInvitations/$(incoming().invitationId));
+
+      // Terminal state locking: once STOPPED, REVOKED, or EXPIRED, no updates are ever allowed
+      allow update: if isValidId(sessionId) &&
+                       isSignedIn() &&
+                       existing().status == 'ACTIVE' &&
+                       isValidLocationSession(incoming()) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().viewerId == existing().viewerId &&
+                       incoming().invitationId == existing().invitationId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidTimestamp(incoming().updatedAt) && (
+                         // Action 1: Location owner pushes live GPS coordinates while ACTIVE
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().status == 'ACTIVE' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'latitude', 'longitude', 'accuracyMeters',
+                            'hasLocationFix', 'lastLocationAt', 'updatedAt'
+                          ])) ||
+                         // Action 2: Owner stops/revokes sharing immediately
+                         (existing().ownerId == request.auth.uid &&
+                          incoming().status in ['STOPPED', 'REVOKED', 'EXPIRED'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'updatedAt'
+                          ])) ||
+                         // Action 3: Viewer stops/marks expired (cannot revive or modify GPS)
+                         (existing().viewerId == request.auth.uid &&
+                          incoming().status in ['STOPPED', 'EXPIRED'] &&
+                          incoming().diff(existing()).affectedKeys().hasOnly([
+                            'status', 'updatedAt'
+                          ]))
+                       );
+
+      allow delete: if isValidId(sessionId) && isSignedIn() && (
+        existing().ownerId == request.auth.uid ||
+        existing().viewerId == request.auth.uid
+      );
+    }
+
+    // --- 6. ADMIN AUDIT LOGS (IMMUTABLE) ---
+    match /adminAuditLogs/{logId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(logId) &&
+                       isAdmin() &&
+                       incoming().adminId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'adminId', 'adminEmail', 'action', 'targetId', 'details', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'adminId', 'adminEmail', 'action', 'targetId', 'details', 'createdAt'
+                       ]) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidAdminAuditLog(incoming());
+      allow update, delete: if false;
+    }
+
+    // --- 7. ADMINS REGISTRY ---
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list, create, update, delete: if isBootstrappedAdmin();
+    }
+  }
+}

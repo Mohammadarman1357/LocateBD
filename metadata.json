@@ -1,0 +1,6 @@
+{
+  "name": "LocateBD",
+  "description": "Bangladesh phone intelligence, caller identification, spam detection, and consent-based live location sharing.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

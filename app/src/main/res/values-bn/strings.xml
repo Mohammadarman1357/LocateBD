@@ -1,0 +1,62 @@
+<resources>
+    <string name="app_name">LocateBD</string>
+    <string name="tagline">নম্বর জানুন। নিরাপদ থাকুন।</string>
+    <string name="channel_live_location_name">লাইভ লোকেশন শেয়ারিং</string>
+    <string name="channel_live_location_desc">সম্মতিভিত্তিক জিপিএস শেয়ারিং সক্রিয় থাকলে স্থায়ী বিজ্ঞপ্তি।</string>
+    <string name="channel_caller_id_name">কলার আইডি সতর্কতা</string>
+    <string name="channel_caller_id_desc">যাচাইকৃত ইনকামিং কলের জন্য সতর্কতা।</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">হোম</string>
+    <string name="nav_lookup">নম্বর</string>
+    <string name="nav_caller_id">কলার আইডি</string>
+    <string name="nav_location">লোকেশন</string>
+    <string name="nav_profile">প্রোফাইল</string>
+
+    <!-- Onboarding -->
+    <string name="onb_skip">এড়িয়ে যান</string>
+    <string name="onb_continue">পরবর্তী</string>
+    <string name="onb_get_started">শুরু করুন</string>
+    <string name="onb_1_title">অজানা নম্বর সম্পর্কে জানুন</string>
+    <string name="onb_1_desc">বাংলাদেশি মোবাইল নম্বরের তথ্য, অপারেটর বরাদ্দ এবং কমিউনিটি কলার রিপোর্ট দেখুন।</string>
+    <string name="onb_2_title">অজানা কল সম্পর্কে সচেতন থাকুন</string>
+    <string name="onb_2_desc">সন্দেহজনক নম্বরের রিপোর্ট দেখুন এবং অনাকাঙ্ক্ষিত কল রিপোর্ট করে অন্যদের সহায়তা করুন।</string>
+    <string name="onb_3_title">নিরাপদে লোকেশন শেয়ার করুন</string>
+    <string name="onb_3_desc">স্পষ্ট অনুমোদনের পর বিশ্বস্ত মানুষের সাথে আপনার লাইভ জিপিএস লোকেশন শেয়ার করুন।</string>
+
+    <!-- Auth -->
+    <string name="auth_title">LocateBD-তে স্বাগতম</string>
+    <string name="auth_subtitle">বাংলাদেশ ফোন ইন্টেলিজেন্স, কলার শনাক্তকরণ এবং সম্মতিভিত্তিক লাইভ লোকেশন শেয়ারিং।</string>
+    <string name="auth_sign_in_google">Google দিয়ে সাইন ইন করুন</string>
+    <string name="auth_privacy_pledge">কোনো গোপন ট্র্যাকিং নেই। নম্বর অনুসন্ধানে কখনো কারো ব্যক্তিগত জিপিএস দেখা যায় না। লাইভ লোকেশনের জন্য স্পষ্ট সম্মতি প্রয়োজন।</string>
+
+    <!-- Home & Lookup -->
+    <string name="home_search_hint">17XXXXXXXX</string>
+    <string name="home_search_button">যাচাই করুন</string>
+    <string name="quick_lookup">নম্বর যাচাই</string>
+    <string name="quick_caller_id">কলার আইডি</string>
+    <string name="quick_spam_check">স্প্যাম চেক</string>
+    <string name="quick_share_location">লোকেশন শেয়ার</string>
+    <string name="mnp_disclaimer">বাংলাদেশে মোবাইল নম্বর পোর্টেবিলিটি (MNP) চালু আছে। প্রিফিক্স কেবল মূল অপারেটর বরাদ্দ দেখায়, বর্তমান অপারেটর নিশ্চিত করে না।</string>
+    <string name="no_reports_disclaimer">কোনো কমিউনিটি রিপোর্ট পাওয়া যায়নি। রিপোর্ট না থাকা মানেই নম্বরটি নিরাপদ তা নিশ্চিত নয়।</string>
+
+    <!-- Location -->
+    <string name="location_create_invite">লোকেশন অনুরোধ পাঠান</string>
+    <string name="location_open_invite">ইনভাইট কোড খুলুন</string>
+    <string name="location_accept_share">অনুমোদন ও শেয়ার করুন</string>
+    <string name="location_reject">প্রত্যাখ্যান</string>
+    <string name="location_stop_revoke">বন্ধ ও বাতিল করুন</string>
+    <string name="location_consent_notice">আপনার জিপিএস কেবল নির্ধারিত সময়ের জন্য অনুমোদিত ব্যক্তির সাথে শেয়ার হবে এবং বাতিল বা মেয়াদ শেষ হলেই বন্ধ হয়ে যাবে।</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">অ্যাপ সেটিংস</string>
+    <string name="settings_language">ভাষা</string>
+    <string name="settings_theme">থিম</string>
+    <string name="settings_demo_mode">ডেমো প্রদর্শনী মোড</string>
+    <string name="settings_reduced_motion">কম অ্যানিমেশন</string>
+    <string name="privacy_title">প্রাইভেসি ও নিরাপত্তা কেন্দ্র</string>
+    <string name="notifications_title">বিজ্ঞপ্তি কেন্দ্র</string>
+    <string name="admin_title">অ্যাডমিন মডারেশন প্যানেল</string>
+    <string name="help_about_title">সহায়তা ও তথ্য</string>
+    <string name="sign_out">সাইন আউট</string>
+</resources>

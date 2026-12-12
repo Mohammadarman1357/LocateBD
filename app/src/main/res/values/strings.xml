@@ -1,0 +1,62 @@
+<resources>
+    <string name="app_name">LocateBD</string>
+    <string name="tagline">Know Your Numbers. Stay Connected.</string>
+    <string name="channel_live_location_name">Live Location Sharing</string>
+    <string name="channel_live_location_desc">Persistent indicator while your consented GPS sharing session is active.</string>
+    <string name="channel_caller_id_name">Caller Identification Alerts</string>
+    <string name="channel_caller_id_desc">Non-intrusive alerts for screened incoming calls.</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_lookup">Lookup</string>
+    <string name="nav_caller_id">Caller ID</string>
+    <string name="nav_location">Location</string>
+    <string name="nav_profile">Profile</string>
+
+    <!-- Onboarding -->
+    <string name="onb_skip">Skip</string>
+    <string name="onb_continue">Continue</string>
+    <string name="onb_get_started">Get Started</string>
+    <string name="onb_1_title">Understand Unknown Numbers</string>
+    <string name="onb_1_desc">Explore Bangladeshi number information, operator allocations, and community caller reports.</string>
+    <string name="onb_2_title">Stay Informed About Unknown Calls</string>
+    <string name="onb_2_desc">Discover community-reported suspicious numbers and help others by reporting unwanted calls.</string>
+    <string name="onb_3_title">Share Your Location Securely</string>
+    <string name="onb_3_desc">Share your live GPS location with trusted people after explicit approval.</string>
+
+    <!-- Auth -->
+    <string name="auth_title">Welcome to LocateBD</string>
+    <string name="auth_subtitle">Bangladesh phone intelligence, caller verification, and consent-based live location sharing.</string>
+    <string name="auth_sign_in_google">Sign in with Google</string>
+    <string name="auth_privacy_pledge">Zero covert tracking. Phone lookups never expose private GPS locations. Live GPS sharing requires explicit recipient approval.</string>
+
+    <!-- Home & Lookup -->
+    <string name="home_search_hint">17XXXXXXXX</string>
+    <string name="home_search_button">Analyze</string>
+    <string name="quick_lookup">Number Lookup</string>
+    <string name="quick_caller_id">Caller ID</string>
+    <string name="quick_spam_check">Spam Check</string>
+    <string name="quick_share_location">Share Location</string>
+    <string name="mnp_disclaimer">Bangladesh supports Mobile Number Portability (MNP). Prefix shows original allocation only; current operator is unverified unless confirmed by a carrier registry.</string>
+    <string name="no_reports_disclaimer">No community reports found. Absence of reports does not guarantee a caller is safe.</string>
+
+    <!-- Location -->
+    <string name="location_create_invite">Request Live Location</string>
+    <string name="location_open_invite">Open Invite Code</string>
+    <string name="location_accept_share">Approve &amp; Share GPS</string>
+    <string name="location_reject">Reject</string>
+    <string name="location_stop_revoke">Stop &amp; Revoke</string>
+    <string name="location_consent_notice">Your GPS coordinates are shared ONLY with the named requester for the selected duration and stop immediately when revoked or expired.</string>
+
+    <!-- Settings & Privacy -->
+    <string name="settings_title">App Settings</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_theme">Appearance</string>
+    <string name="settings_demo_mode">Demo Showcase Mode</string>
+    <string name="settings_reduced_motion">Reduced Motion</string>
+    <string name="privacy_title">Privacy &amp; Security Center</string>
+    <string name="notifications_title">Notification Center</string>
+    <string name="admin_title">Admin Moderation Workspace</string>
+    <string name="help_about_title">Help &amp; About</string>
+    <string name="sign_out">Sign Out</string>
+</resources>
