@@ -16,6 +16,12 @@ Built with **Kotlin, Jetpack Compose, Material 3, Firebase, and modern Android t
   <img src="https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?style=for-the-badge&logo=jetpackcompose&logoColor=white" alt="Jetpack Compose"/>
 </p>
 
+<p align="center">
+  <a href="https://drive.google.com/uc?export=download&id=1myhghQMEqeK8AidwC_aFSh0a5glHQx3X">
+    <img src="https://img.shields.io/badge/Download-LocateBD%20APK-2EA44F?style=for-the-badge&logo=android&logoColor=white" alt="Download LocateBD APK"/>
+  </a>
+</p>
+
 ---
 
 ## ✨ Features
